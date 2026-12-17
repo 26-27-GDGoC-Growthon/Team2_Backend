@@ -1,13 +1,13 @@
-package com.growthon.demo;
+package com.growthon.gonggwasa;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class DemoApplication {
+public class GonggwasaApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(DemoApplication.class, args);
+        SpringApplication.run(GonggwasaApplication.class, args);
     }
 
 }
