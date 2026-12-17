@@ -1,0 +1,17 @@
+.gradle/
+build/
+out/
+bin/
+
+.idea/
+.vscode/
+*.iml
+
+.git/
+.github/
+
+.env
+.env.*
+
+*.log
+.DS_Store
