@@ -8,6 +8,8 @@ GDGoC Growthon 2팀 공과사(Gonggwasa)의 백엔드 레포지토리입니다.
 | --- | --- |
 | Java | 21 |
 | Spring Boot | 4.1.3 |
+| Spring Security | Spring Boot 의존성 관리 |
+| JJWT | 0.12.6 |
 | Gradle | 9.9.3 |
 | MySQL | 8.4 LTS |
 
@@ -54,10 +56,15 @@ Copy-Item .env.example .env
 | DB_USERNAME | 데이터베이스 사용자 이름 | gonggwasa |
 | DB_PASSWORD | 데이터베이스 사용자 비밀번호 | 직접 설정 |
 | DB_ROOT_PASSWORD | 데이터베이스 관리자 비밀번호 | 직접 설정 |
+| JWT_SECRET | JWT 서명에 사용하는 비밀키 | 직접 설정 |
+| ACCESS_EXP | Access Token 유효기간 (ms) | 1800000 (30분) |
+| REFRESH_EXP | Refresh Token 유효기간 (ms) | 604800000 (7일) |
 
-현재 개발 환경에서는 `DB_PASSWORD`와 `DB_ROOT_PASSWORD`를 필수로 설정해야 합니다.
+`DB_PASSWORD`, `DB_ROOT_PASSWORD`, `JWT_SECRET`은 반드시 직접 설정해야 합니다.
 
-JWT 및 Google OAuth 관련 환경 변수는 해당 기능 구현 전까지 비워 두어도 됩니다.
+- `JWT_SECRET`은 32바이트 이상의 무작위 문자열을 사용합니다.
+- `ACCESS_EXP`와 `REFRESH_EXP`는 밀리초(ms) 단위로 설정합니다.
+- Google OAuth 관련 환경 변수는 해당 기능 구현 전까지 비워 두어도 됩니다.
 
 > `.env` 파일에는 민감한 정보가 포함되므로 GitHub에 업로드하지 않습니다.
 
@@ -163,6 +170,22 @@ MySQL Workbench, DBeaver, IntelliJ Database 등을 통해 접속할 수 있습�
 | --- | --- | --- |
 | ddl-auto | update | validate |
 | show-sql | true | false |
+
+### JWT
+
+Spring Security와 JWT를 사용하여 사용자 인증을 처리합니다.
+
+- 서버는 Stateless 방식으로 인증 상태를 관리합니다.
+- Access Token과 Refresh Token을 구분하여 발급 및 검증합니다.
+- 인증이 필요한 API 요청 시 Authorization 헤더에 Access Token을 포함합니다.
+
+| 구분 | 용도 | 기본 유효기간 |
+| --- | --- | --- |
+| Access Token | API 요청 인증 | 30분 |
+| Refresh Token | 토큰 재발급 | 7일 |
+
+인증에 실패한 경우 `401 Unauthorized`,
+접근 권한이 없는 경우 `403 Forbidden`을 반환합니다.
 
 ### Time Zone
 
