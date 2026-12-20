@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -86,6 +88,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request
     ) {
         return buildResponse(e, CommonErrorCode.CONFLICT, request);
+    }
+
+    // 인증 실패 처리
+    @ExceptionHandler(AuthenticationException.class)
+    public @Nullable ResponseEntity<Object> handleAuthenticationException(
+            AuthenticationException e,
+            WebRequest request
+    ) {
+        return buildResponse(e, CommonErrorCode.UNAUTHORIZED, request);
+    }
+
+    // 접근 권한 없음 처리
+    @ExceptionHandler(AccessDeniedException.class)
+    public @Nullable ResponseEntity<Object> handleAccessDeniedException(
+            AccessDeniedException e,
+            WebRequest request
+    ) {
+        return buildResponse(e, CommonErrorCode.FORBIDDEN, request);
     }
 
     // 예상하지 못한 예외 처리
