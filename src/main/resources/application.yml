@@ -13,3 +13,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-exp: ${ACCESS_EXP}
+    refresh-exp: ${REFRESH_EXP}
