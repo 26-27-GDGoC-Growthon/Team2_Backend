@@ -63,6 +63,14 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/refresh"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/downloads",
+                                "/downloads/{filename}",
+                                "/install",
+                                "/install.sh",
+                                "/install.ps1"
+                        ).permitAll()
                         .anyRequest()
                         .hasAuthority(JwtAuthenticationFilter.USER_AUTHORITY))
 
