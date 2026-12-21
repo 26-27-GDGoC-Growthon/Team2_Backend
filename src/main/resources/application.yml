@@ -19,3 +19,5 @@ app:
     secret: ${JWT_SECRET}
     access-exp: ${ACCESS_EXP}
     refresh-exp: ${REFRESH_EXP}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
