@@ -88,6 +88,12 @@ public class StudySession {
         this.updatedAt = now;
     }
 
+    /** 시작 시각을 지금으로 다시 맞춘다("공부를 시작합니다" 화면이 끝난 뒤부터 진짜 시작하도록). */
+    public void restartAt(Instant now) {
+        this.startedAt = now;
+        this.updatedAt = now;
+    }
+
     public boolean isActive() {
         return status != SessionStatus.COMPLETED;
     }
