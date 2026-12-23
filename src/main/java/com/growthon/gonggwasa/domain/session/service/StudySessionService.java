@@ -19,10 +19,10 @@ import com.growthon.gonggwasa.global.exception.code.CommonErrorCode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -54,7 +54,7 @@ public class StudySessionService {
         try {
             // active_user_key의 unique 제약이 동시에 들어온 중복 생성을 막는다.
             StudySession session = sessionRepository.saveAndFlush(
-                    new StudySession(user, request.goal().strip(), request.studyType(), clock.instant()));
+                    new StudySession(user, request.goal().strip(), request.studyType(), now()));
             emit(userId, RealtimeType.SESSION_STARTED, session);
             return toResponse(session);
         } catch (DataIntegrityViolationException e) {
@@ -84,7 +84,7 @@ public class StudySessionService {
         if (session.getStatus() != SessionStatus.RUNNING) {
             throw new CustomException(SessionErrorCode.INVALID_SESSION_STATE);
         }
-        Instant now = clock.instant();
+        Instant now = now();
         breakRepository.save(new StudyBreak(session, now));
         session.markPaused(now);
         emit(userId, RealtimeType.SESSION_PAUSED, session);
@@ -97,7 +97,7 @@ public class StudySessionService {
         if (session.getStatus() != SessionStatus.PAUSED) {
             throw new CustomException(SessionErrorCode.INVALID_SESSION_STATE);
         }
-        Instant now = clock.instant();
+        Instant now = now();
         breakRepository.findFirstBySessionIdAndEndedAtIsNull(id).ifPresent(b -> b.end(now));
         session.markResumed(now);
         emit(userId, RealtimeType.SESSION_RESUMED, session);
@@ -111,7 +111,7 @@ public class StudySessionService {
     @Transactional
     public SessionResponse restartClock(Long userId, Long id) {
         StudySession session = owned(userId, id);
-        Instant now = clock.instant();
+        Instant now = now();
         if (session.getStatus() != SessionStatus.RUNNING
                 || !breakRepository.findBySessionId(id).isEmpty()
                 || session.getStartedAt().isBefore(now.minusSeconds(RESTART_WINDOW_SECONDS))) {
@@ -122,8 +122,8 @@ public class StudySessionService {
     }
 
     /**
-     * 공부를 끝낸다. endedAgoMs가 있으면 종료 버튼을 누른 때가 지금보다 그만큼 전이라고 보고 그 시각을 끝으로 삼는다.
-     * 시작 시각(진행 중인 휴식이 있으면 그 시작 시각)보다 앞설 수 없고 60초를 넘길 수 없다.
+     * 종료 확인에 걸린 시간은 최대 60초까지 뺀다.
+     * 종료 시각은 세션 시작, 마지막 재개 또는 진행 중인 휴식 시작보다 앞설 수 없다.
      */
     @Transactional
     public SessionResponse complete(Long userId, Long id, Long endedAgoMs) {
@@ -131,23 +131,17 @@ public class StudySessionService {
         if (!session.isActive()) {
             throw new CustomException(SessionErrorCode.INVALID_SESSION_STATE);
         }
-        Instant now = clock.instant();
-        Optional<StudyBreak> openBreak = breakRepository.findFirstBySessionIdAndEndedAtIsNull(id);
-        Instant end = now;
-        if (endedAgoMs != null && endedAgoMs > 0) {
-            end = now.minusMillis(Math.min(endedAgoMs, MAX_END_AGO_MS));
-            if (end.isBefore(session.getStartedAt())) {
-                end = session.getStartedAt();
-            }
-            if (openBreak.isPresent() && end.isBefore(openBreak.get().getStartedAt())) {
-                end = openBreak.get().getStartedAt();
+        Instant now = now();
+        List<StudyBreak> breaks = breakRepository.findBySessionId(id);
+        Instant endedAt = resolveEndTime(session.getStartedAt(), breaks, now, endedAgoMs);
+        for (StudyBreak studyBreak : breaks) {
+            if (studyBreak.getEndedAt() == null) {
+                studyBreak.end(endedAt);
             }
         }
-        final Instant endedAt = end;
-        openBreak.ifPresent(b -> b.end(endedAt));
         session.markCompleted(endedAt);
         emit(userId, RealtimeType.SESSION_COMPLETED, session);
-        return toResponse(session);
+        return toResponse(session, breaks);
     }
 
     @Transactional
@@ -158,7 +152,7 @@ public class StudySessionService {
             throw new CustomException(CommonErrorCode.INVALID_INPUT_VALUE);
         }
         String memo = request.memo() == null ? null : request.memo().strip();
-        session.edit(goal, request.studyType(), memo, clock.instant());
+        session.edit(goal, request.studyType(), memo, now());
         return toResponse(session);
     }
 
@@ -186,17 +180,39 @@ public class StudySessionService {
         hub.publish(userId, type, session.getId(), Map.of("status", session.getStatus().name()));
     }
 
+    // MySQL에 저장한 뒤 다시 조회해도 응답 시각이 같도록 마이크로초 단위로 맞춘다.
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private Instant resolveEndTime(Instant startedAt, List<StudyBreak> breaks, Instant now, Long endedAgoMs) {
+        long offsetMs = endedAgoMs == null ? 0 : Math.clamp(endedAgoMs, 0L, MAX_END_AGO_MS);
+        Instant requestedEnd = now.minusMillis(offsetMs);
+        Instant earliestEnd = startedAt;
+        for (StudyBreak studyBreak : breaks) {
+            Instant boundary = studyBreak.getEndedAt() == null
+                    ? studyBreak.getStartedAt() : studyBreak.getEndedAt();
+            if (boundary.isAfter(earliestEnd)) {
+                earliestEnd = boundary;
+            }
+        }
+        return requestedEnd.isBefore(earliestEnd) ? earliestEnd : requestedEnd;
+    }
+
     private SessionResponse toResponse(StudySession session) {
+        return toResponse(session, breakRepository.findBySessionId(session.getId()));
+    }
+
+    private SessionResponse toResponse(StudySession session, List<StudyBreak> breaks) {
         long closedSeconds = 0;
         Instant openStartedAt = null;
-        for (StudyBreak b : breakRepository.findBySessionId(session.getId())) {
+        for (StudyBreak b : breaks) {
             if (b.getEndedAt() == null) {
                 openStartedAt = b.getStartedAt();
             } else {
                 closedSeconds += Duration.between(b.getStartedAt(), b.getEndedAt()).toSeconds();
             }
         }
-        return SessionResponse.of(session, closedSeconds, openStartedAt, clock.instant());
+        return SessionResponse.of(session, closedSeconds, openStartedAt, now());
     }
 }
-
