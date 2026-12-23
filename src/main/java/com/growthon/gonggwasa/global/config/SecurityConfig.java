@@ -1,9 +1,12 @@
 package com.growthon.gonggwasa.global.config;
 
+import com.growthon.gonggwasa.domain.device.security.DeviceTokenFilter;
+import com.growthon.gonggwasa.domain.device.service.DeviceService;
 import com.growthon.gonggwasa.global.exception.CustomException;
 import com.growthon.gonggwasa.global.exception.code.CommonErrorCode;
 import com.growthon.gonggwasa.global.jwt.JwtAuthenticationFilter;
 import com.growthon.gonggwasa.global.jwt.JwtProvider;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -37,6 +40,7 @@ public class SecurityConfig {
     SecurityFilterChain filterChain(
             HttpSecurity http,
             JwtProvider jwtProvider,
+            DeviceService deviceService,
             @Qualifier("handlerExceptionResolver")
             HandlerExceptionResolver resolver
     ) throws Exception {
@@ -56,6 +60,8 @@ public class SecurityConfig {
 
                 // API 접근 권한 설정
                 .authorizeHttpRequests(auth -> auth
+                        // 롱 폴링 응답이 나갈 때 같은 요청이 다시 디스패치된다. 권한은 처음 요청에서 이미 확인했다.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -71,6 +77,40 @@ public class SecurityConfig {
                                 "/install.sh",
                                 "/install.ps1"
                         ).permitAll()
+
+                        // 기기 등록과 연결 요청은 인증 전에 호출한다. 코드 대입은 서비스에서 시도 횟수로 막는다.
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/device-pairings/confirm",
+                                "/api/device-links",
+                                "/api/device-links/*/poll"
+                        ).permitAll()
+
+                        // 기기 토큰은 아래 API만 쓸 수 있다. DEVICE는 PC Helper, PHONE은 휴대폰이다.
+                        .requestMatchers(HttpMethod.POST, "/api/devices/*/heartbeat")
+                        .hasAnyAuthority(DeviceTokenFilter.AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
+                        .requestMatchers(HttpMethod.GET, "/api/realtime/events", "/api/study-sessions/*")
+                        .hasAnyAuthority(
+                                JwtAuthenticationFilter.USER_AUTHORITY,
+                                DeviceTokenFilter.AUTHORITY,
+                                DeviceTokenFilter.PHONE_AUTHORITY
+                        )
+                        .requestMatchers(HttpMethod.GET, "/api/web-focus", "/api/settings/notifications")
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.AUTHORITY)
+                        .requestMatchers(HttpMethod.GET, "/api/study-prep", "/api/study-sessions")
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/study-sessions",
+                                "/api/study-sessions/*/pause",
+                                "/api/study-sessions/*/resume",
+                                "/api/study-sessions/*/complete"
+                        )
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
+                        .requestMatchers(HttpMethod.DELETE, "/api/devices/*")
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
+
+                        // 그 밖의 모든 API는 사용자 로그인만 허용한다.
                         .anyRequest()
                         .hasAuthority(JwtAuthenticationFilter.USER_AUTHORITY))
 
@@ -91,6 +131,12 @@ public class SecurityConfig {
                 .addFilterBefore(
                         new JwtAuthenticationFilter(jwtProvider),
                         UsernamePasswordAuthenticationFilter.class
+                )
+
+                // 기기 토큰 인증 필터 등록
+                .addFilterAfter(
+                        new DeviceTokenFilter(deviceService),
+                        JwtAuthenticationFilter.class
                 );
 
         return http.build();
