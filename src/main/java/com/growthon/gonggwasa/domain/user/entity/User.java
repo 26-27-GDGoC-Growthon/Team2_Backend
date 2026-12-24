@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 public class User {
+    public static final String SOCIAL_EMAIL_SUFFIX = "@social.invalid";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,6 +41,16 @@ public class User {
         this.passwordHash = passwordHash;
         this.nickname = nickname;
         this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    /** 소셜 로그인으로만 쓰는 계정인지. 인증된 이메일이 없으면 실제로 없는 주소를 넣어 둔다. */
+    public boolean isSocialOnly() {
+        return email.endsWith(SOCIAL_EMAIL_SUFFIX);
+    }
+
+    public void changePassword(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
         this.updatedAt = now;
     }
 
