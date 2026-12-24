@@ -37,6 +37,8 @@ services:
       KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
       KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
 
+      AI_API_KEY: ${AI_API_KEY:-}
+
       TZ: UTC
 
     depends_on:

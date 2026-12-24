@@ -115,12 +115,14 @@ public class SecurityConfig {
                                 "/api/study-sessions/*/complete"
                         )
                         .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
-                        // PC Helper가 감지한 활동 기록과 알림 이력을 보낸다. 휴대폰 기기 토큰은 쓸 수 없다.
+                        // PC Helper가 감지한 활동 기록과 알림 이력을 보내고, AI 판단을 요청한다. 휴대폰 기기 토큰은 쓸 수 없다.
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/study-sessions/*/activities",
                                 "/api/study-sessions/*/activities/batch",
-                                "/api/study-sessions/*/notifications"
+                                "/api/study-sessions/*/notifications",
+                                "/api/program-judgements",
+                                "/api/content-judgements"
                         )
                         .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.AUTHORITY)
                         // PC Helper가 딴짓 구간을 이어서 기록한다.
