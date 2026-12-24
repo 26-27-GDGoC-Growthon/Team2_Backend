@@ -32,6 +32,10 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
             + " where a.session.id in :ids group by a.session.id, a.effectiveClassification")
     List<Object[]> countBySessionAndClassification(@Param("ids") Collection<Long> ids);
 
+    /** 사용자의 모든 세션에서 from 이후에 시작한 활동 */
+    @Query("select a from ActivityLog a where a.session.user.id = :userId and a.startedAt >= :from")
+    List<ActivityLog> findByUserSince(@Param("userId") Long userId, @Param("from") Instant from);
+
     /** 사용자의 모든 활동 기록 삭제. 공부 세션은 남긴다. */
     @Modifying
     @Query("delete from ActivityLog a where a.session.id in (select s.id from StudySession s where s.user.id = :userId)")
