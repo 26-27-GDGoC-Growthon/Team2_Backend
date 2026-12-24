@@ -1,5 +1,8 @@
 package com.growthon.gonggwasa.domain.session.service;
 
+import com.growthon.gonggwasa.domain.activity.entity.ActivityLog;
+import com.growthon.gonggwasa.domain.activity.repository.ActivityLogRepository;
+import com.growthon.gonggwasa.domain.activity.type.Classification;
 import com.growthon.gonggwasa.domain.realtime.service.RealtimeHub;
 import com.growthon.gonggwasa.domain.realtime.type.RealtimeType;
 import com.growthon.gonggwasa.domain.session.dto.BreakResponse;
@@ -21,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +43,7 @@ public class StudySessionService {
 
     private final StudySessionRepository sessionRepository;
     private final StudyBreakRepository breakRepository;
+    private final ActivityLogRepository activityLogRepository;
     private final UserRepository userRepository;
     private final Clock clock;
     private final RealtimeHub hub;
@@ -69,8 +74,12 @@ public class StudySessionService {
     }
 
     public List<SessionResponse> list(Long userId) {
-        return sessionRepository.findByUserIdOrderByStartedAtDesc(userId).stream()
-                .map(this::toResponse)
+        List<StudySession> sessions = sessionRepository.findByUserIdOrderByStartedAtDesc(userId);
+        // 딴짓·확인 필요 횟수는 세션 전체를 한 번에 집계한다.
+        Map<Long, int[]> counts = counts(sessions.stream().map(StudySession::getId).toList());
+        return sessions.stream()
+                .map(s -> toResponse(s, breakRepository.findBySessionId(s.getId()),
+                        counts.getOrDefault(s.getId(), new int[2])))
                 .toList();
     }
 
@@ -118,6 +127,14 @@ public class StudySessionService {
             throw new CustomException(SessionErrorCode.INVALID_SESSION_STATE);
         }
         session.restartAt(now);
+        // Helper는 시작 신호를 받자마자 기록을 시작하므로, 새 시작 시각 앞으로 삐져나온 기록은 잘라 낸다.
+        for (ActivityLog activity : activityLogRepository.findBySessionIdAndStartedAtBefore(id, now)) {
+            if (!activity.getEndedAt().isAfter(now)) {
+                activityLogRepository.delete(activity);
+            } else {
+                activity.trimStart(now, now);
+            }
+        }
         return toResponse(session);
     }
 
@@ -137,6 +154,14 @@ public class StudySessionService {
         for (StudyBreak studyBreak : breaks) {
             if (studyBreak.getEndedAt() == null) {
                 studyBreak.end(endedAt);
+            }
+        }
+        // 종료 시각 뒤로 삐져나온 기록(종료 확인 창이 떠 있던 시간)은 잘라 낸다.
+        for (ActivityLog activity : activityLogRepository.findBySessionIdAndEndedAtAfter(id, endedAt)) {
+            if (!activity.getStartedAt().isBefore(endedAt)) {
+                activityLogRepository.delete(activity);
+            } else {
+                activity.trimEnd(endedAt, now);
             }
         }
         session.markCompleted(endedAt);
@@ -204,6 +229,11 @@ public class StudySessionService {
     }
 
     private SessionResponse toResponse(StudySession session, List<StudyBreak> breaks) {
+        int[] counts = counts(List.of(session.getId())).getOrDefault(session.getId(), new int[2]);
+        return toResponse(session, breaks, counts);
+    }
+
+    private SessionResponse toResponse(StudySession session, List<StudyBreak> breaks, int[] counts) {
         long closedSeconds = 0;
         Instant openStartedAt = null;
         for (StudyBreak b : breaks) {
@@ -213,6 +243,24 @@ public class StudySessionService {
                 closedSeconds += Duration.between(b.getStartedAt(), b.getEndedAt()).toSeconds();
             }
         }
-        return SessionResponse.of(session, closedSeconds, openStartedAt, now());
+        return SessionResponse.of(session, closedSeconds, openStartedAt, now(), counts[0], counts[1]);
+    }
+
+    /** 세션 id별 [딴짓 후보 횟수, 확인 필요 횟수]. 사용자 수정이 반영된 분류 기준이다. */
+    private Map<Long, int[]> counts(List<Long> ids) {
+        Map<Long, int[]> result = new HashMap<>();
+        if (ids.isEmpty()) {
+            return result;
+        }
+        for (Object[] row : activityLogRepository.countBySessionAndClassification(ids)) {
+            int[] c = result.computeIfAbsent((Long) row[0], k -> new int[2]);
+            int n = ((Number) row[2]).intValue();
+            if (row[1] == Classification.DISTRACTION_CANDIDATE) {
+                c[0] = n;
+            } else if (row[1] == Classification.UNKNOWN) {
+                c[1] = n;
+            }
+        }
+        return result;
     }
 }
