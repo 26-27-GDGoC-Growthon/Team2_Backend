@@ -6,6 +6,7 @@ import com.growthon.gonggwasa.domain.activity.entity.ActivityLog;
 import com.growthon.gonggwasa.domain.activity.exception.code.ActivityErrorCode;
 import com.growthon.gonggwasa.domain.activity.repository.ActivityLogRepository;
 import com.growthon.gonggwasa.domain.activity.type.Classification;
+import com.growthon.gonggwasa.domain.episode.service.EpisodeService;
 import com.growthon.gonggwasa.domain.realtime.service.RealtimeHub;
 import com.growthon.gonggwasa.domain.realtime.type.RealtimeType;
 import com.growthon.gonggwasa.domain.session.entity.StudySession;
@@ -34,6 +35,7 @@ public class ActivityService {
 
     private final ActivityLogRepository activityRepository;
     private final StudySessionRepository sessionRepository;
+    private final EpisodeService episodeService;
     private final Clock clock;
     private final RealtimeHub hub;
 
@@ -68,6 +70,7 @@ public class ActivityService {
         } catch (DataIntegrityViolationException e) {
             throw new CustomException(ActivityErrorCode.ACTIVITY_EVENT_CONFLICT, e);
         }
+        episodeService.link(sessionId, request.episodeKey(), saved);
         hub.publish(userId, RealtimeType.ACTIVITY_ENDED, sessionId,
                 Map.of("activityId", saved.getId(), "classification", saved.getEffectiveClassification().name()));
         if (saved.getEffectiveClassification() == Classification.DISTRACTION_CANDIDATE) {
