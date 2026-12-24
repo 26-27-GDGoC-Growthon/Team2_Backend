@@ -1,6 +1,22 @@
+server:
+  # 프록시 뒤에서도 시도 횟수를 접속자별로 세도록 실제 주소를 읽는다.
+  forward-headers-strategy: native
+
 spring:
   application:
     name: gonggwasa
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 8000
+      mail.smtp.writetimeout: 8000
 
   datasource:
     url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}
@@ -21,3 +37,7 @@ app:
     refresh-exp: ${REFRESH_EXP}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  mail:
+    # 보내는 계정이 비어 있으면 비밀번호 재설정 메일 기능이 꺼진다.
+    from: ${MAIL_USERNAME:}
+    link-base: ${WEB_URL:http://localhost:5173}
