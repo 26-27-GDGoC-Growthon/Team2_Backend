@@ -27,9 +27,10 @@ public record SessionResponse(
             StudySession session,
             long accumulatedBreakSeconds,
             Instant currentBreakStartedAt,
-            Instant serverTime
+            Instant serverTime,
+            int distractionCount,
+            int unknownCount
     ) {
-        // 딴짓·확인 필요 횟수는 활동 기록 단계에서 집계한다. 그 전까지는 0으로 내려준다.
         return new SessionResponse(
                 session.getId(),
                 session.getGoal(),
@@ -40,8 +41,8 @@ public record SessionResponse(
                 accumulatedBreakSeconds,
                 currentBreakStartedAt,
                 serverTime,
-                0,
-                0,
+                distractionCount,
+                unknownCount,
                 session.getMemo()
         );
     }
