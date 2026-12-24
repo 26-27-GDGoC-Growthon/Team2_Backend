@@ -53,6 +53,10 @@ public class ActivityService {
         }
         Instant start = micros(request.startedAt());
         Instant end = micros(request.endedAt());
+        // Helper가 시작 신호 직전부터 기록한 부분은 세션 시작 시각으로 잘라 저장한다.
+        if (start.isBefore(session.getStartedAt())) {
+            start = session.getStartedAt();
+        }
         validateRange(sessionId, start, end, NO_EXCLUDE);
 
         ActivityLog saved;
@@ -80,16 +84,20 @@ public class ActivityService {
     /** 사용자가 분류, 사유, 시각을 고친다. 고친 분류는 자동 분류보다 우선한다. */
     @Transactional
     public ActivityLog edit(Long userId, Long sessionId, Long id, UpdateActivityRequest request) {
-        ownedSession(userId, sessionId);
+        StudySession session = ownedSession(userId, sessionId);
         ActivityLog activity = activityRepository.findByIdAndSessionId(id, sessionId)
                 .orElseThrow(() -> new CustomException(ActivityErrorCode.ACTIVITY_NOT_FOUND));
         Instant start = micros(request.startedAt());
         Instant end = micros(request.endedAt());
         if (start != null || end != null) {
-            validateRange(sessionId,
-                    start != null ? start : activity.getStartedAt(),
-                    end != null ? end : activity.getEndedAt(),
-                    id);
+            Instant newStart = start != null ? start : activity.getStartedAt();
+            Instant newEnd = end != null ? end : activity.getEndedAt();
+            // 사용자가 고치는 시각은 세션 범위 안이어야 한다. 진행 중인 세션의 위쪽 경계는 두지 않는다.
+            if (newStart.isBefore(session.getStartedAt())
+                    || (session.getEndedAt() != null && newEnd.isAfter(session.getEndedAt()))) {
+                throw new CustomException(ActivityErrorCode.INVALID_ACTIVITY_TIME);
+            }
+            validateRange(sessionId, newStart, newEnd, id);
         }
         activity.applyUserEdit(request.classification(), request.reason(), start, end, now());
         ActivityLog saved = activityRepository.saveAndFlush(activity);
