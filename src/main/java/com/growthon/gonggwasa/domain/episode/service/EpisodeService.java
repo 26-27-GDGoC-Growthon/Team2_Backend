@@ -50,7 +50,9 @@ public class EpisodeService {
             if (a.getEffectiveClassification() != Classification.DISTRACTION_CANDIDATE) continue;
             String key = a.getSession().getId() + "|" + a.getAppName();
             ActivityLog prev = last.get(key);
-            if (prev == null || Duration.between(prev.getEndedAt(), a.getStartedAt()).toSeconds() > 5) n++;
+            if (prev == null || !a.isContinuousWith(prev)) {
+                n++;
+            }
             last.put(key, a);
         }
         return n;

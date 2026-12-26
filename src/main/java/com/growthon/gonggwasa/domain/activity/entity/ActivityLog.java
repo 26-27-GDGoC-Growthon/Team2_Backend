@@ -147,4 +147,9 @@ public class ActivityLog {
         if (end != null) this.endedAt = end;
         this.updatedAt = now;
     }
+
+    /** 이전 활동 종료 후 5초 이내에 시작했는지 판단한다. */
+    public boolean isContinuousWith(ActivityLog previous) {
+        return !startedAt.isAfter(previous.getEndedAt().plusSeconds(5));
+    }
 }
