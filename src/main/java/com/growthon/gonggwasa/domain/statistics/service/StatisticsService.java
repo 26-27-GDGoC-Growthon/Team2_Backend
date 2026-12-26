@@ -51,7 +51,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class StatisticsService {
     public static final int MAX_DAYS = 366;
-    private static final long MERGE_GAP_SECONDS = 5;
     /** 시간대별 딴짓 비율은 공부 시간이 이 정도(초) 이상일 때만 계산한다(적은 표본으로 단정하지 않기 위해). */
     private static final int MIN_STUDY_SECONDS_FOR_RATE = 600;
 
@@ -108,7 +107,7 @@ public class StatisticsService {
             List<ActivityLog> cur = open.get(key);
             if (cur != null) {
                 ActivityLog last = cur.get(cur.size() - 1);
-                if (Duration.between(last.getEndedAt(), a.getStartedAt()).toSeconds() <= MERGE_GAP_SECONDS) {
+                if (a.isContinuousWith(last)) {
                     cur.add(a);
                     continue;
                 }
@@ -181,8 +180,15 @@ public class StatisticsService {
             v[0]++;
             v[1] += studySeconds(s, d.breakSeconds.getOrDefault(s.getId(), 0L), d.now);
         }
+        // 딴짓 횟수도 공부 시간과 동일하게 세션 시작일을 기준으로 집계한다.
         for (List<ActivityLog> o : occurrences(d.activities)) {
-            long[] v = m.get(o.get(0).getStartedAt().atZone(d.zone).toLocalDate());
+            LocalDate date = o.get(0)
+                    .getSession()
+                    .getStartedAt()
+                    .atZone(d.zone)
+                    .toLocalDate();
+
+            long[] v = m.get(date);
             if (v != null) v[2]++;
         }
         List<DayStatResponse> out = new ArrayList<>();

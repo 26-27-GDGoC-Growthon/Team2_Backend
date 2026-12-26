@@ -23,10 +23,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,17 +83,14 @@ public class AnalysisService {
         }
 
         // ---- 활동 기반: 딴짓, 평균 집중, 앱, 시간대
-        int dist = 0;
-        int prevDist = 0;
         long focusSum = 0;
         int focusN = 0;
         long prevFocusSum = 0;
         int prevFocusN = 0;
-        // 딴짓 횟수는 딴짓 흐름 단위로 센다. 흐름에 속하지 않은 활동은 하나씩 센다.
+        // 현재 기간과 이전 기간의 딴짓 후보 활동을 각각 수집한다.
         int distActivities = 0; // 기록(15초 조각) 수: 앱별 사용 횟수의 분모
         List<ActivityLog> curDist = new ArrayList<>();
-        Set<String> seenCur = new HashSet<>();
-        Set<String> seenPrev = new HashSet<>();
+        List<ActivityLog> prevDist = new ArrayList<>();
         List<ActivityLog> sortedActs = acts.stream().sorted(Comparator.comparing(ActivityLog::getStartedAt)).toList();
         Map<LocalDate, Integer> distByDay = new HashMap<>();
         Map<String, int[]> appCounts = new HashMap<>(); // [count, seconds]
@@ -107,19 +102,21 @@ public class AnalysisService {
             boolean current = inRange(at, from, now);
             boolean previous = inRange(at, prevFrom, from);
             if (c == Classification.DISTRACTION_CANDIDATE) {
-                String unit = a.getEpisodeId() != null ? "e" + a.getEpisodeId() : "a" + a.getId();
+                // 딴짓 횟수는 세션 시작일을 기준으로 집계한다.
+                Instant sessionStart = a.getSession().getStartedAt();
+
+                if (inRange(sessionStart, from, now)) {
+                    curDist.add(a);
+                } else if (inRange(sessionStart, prevFrom, from)) {
+                    prevDist.add(a);
+                }
+
+                // 앱별 사용 통계는 기존 활동 시각 기준을 유지한다.
                 if (current) {
                     distActivities++;
-                    curDist.add(a);
-                    if (seenCur.add(unit)) {
-                        dist++;
-                        distByDay.merge(at.atZone(zone).toLocalDate(), 1, Integer::sum);
-                    }
                     int[] v = appCounts.computeIfAbsent(a.getAppName(), k -> new int[2]);
                     v[0]++;
                     v[1] += (int) a.durationSeconds();
-                } else if (previous && seenPrev.add(unit)) {
-                    prevDist++;
                 }
                 if (inRange(at, tdFrom, now)) {
                     int hour = at.atZone(zone).getHour();
@@ -138,6 +135,23 @@ public class AnalysisService {
         }
 
         List<Day> days = new ArrayList<>();
+        // 요약 통계와 동일한 기준으로 딴짓 횟수를 계산한다.
+        List<List<ActivityLog>> currentOccurrences =
+                StatisticsService.occurrences(curDist);
+
+        int currentCount = currentOccurrences.size();
+        int previousCount = StatisticsService.occurrences(prevDist).size();
+
+        // 일별 딴짓 횟수는 세션 시작일 기준으로 집계한다.
+        for (List<ActivityLog> group : currentOccurrences) {
+            LocalDate date = group.get(0)
+                    .getSession()
+                    .getStartedAt()
+                    .atZone(zone)
+                    .toLocalDate();
+
+            distByDay.merge(date, 1, Integer::sum);
+        }
         for (int i = 0; i < period.getDays(); i++) {
             LocalDate d = fromDate.plusDays(i);
             days.add(new Day(d, studyByDay.getOrDefault(d, 0L), distByDay.getOrDefault(d, 0)));
@@ -152,7 +166,7 @@ public class AnalysisService {
                 .limit(3).toList();
 
         return new AnalysisResponse(period, zone.getId(), fromDate, today, days,
-                new Compared(study, prevStudy), new Compared(dist, prevDist),
+                new Compared(study, prevStudy), new Compared(currentCount, previousCount),
                 new Compared(focusN == 0 ? 0 : focusSum / focusN, prevFocusN == 0 ? 0 : prevFocusSum / prevFocusN),
                 completed, completed == 0 ? 0 : completedStudy / completed,
                 buckets, tdTotal, TIME_OF_DAY_DAYS / 7, apps, distActivities,
