@@ -74,7 +74,7 @@ public class AuthService {
         return issueTokens(user);
     }
 
-    private TokenResponse issueTokens(User user) {
+    public TokenResponse issueTokens(User user) {
         return TokenResponse.of(
                 jwtProvider.issue(user.getId(), TokenType.ACCESS),
                 jwtProvider.issue(user.getId(), TokenType.REFRESH),

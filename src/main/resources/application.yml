@@ -41,3 +41,12 @@ app:
     # 보내는 계정이 비어 있으면 비밀번호 재설정 메일 기능이 꺼진다.
     from: ${MAIL_USERNAME:}
     link-base: ${WEB_URL:http://localhost:5173}
+  oauth:
+    # 키가 비어 있는 제공자는 꺼진다. 콜백 주소 {public-base}/api/auth/oauth/{google|kakao}/callback을 콘솔에 등록해야 한다.
+    public-base: ${WEB_URL:http://localhost:5173}
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+    kakao:
+      client-id: ${KAKAO_CLIENT_ID:}
+      client-secret: ${KAKAO_CLIENT_SECRET:}

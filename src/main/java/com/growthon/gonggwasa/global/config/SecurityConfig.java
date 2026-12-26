@@ -70,11 +70,15 @@ public class SecurityConfig {
                                 "/api/auth/refresh",
                                 "/api/auth/find-email",
                                 "/api/auth/forgot-password",
-                                "/api/auth/reset-password/token"
+                                "/api/auth/reset-password/token",
+                                "/api/auth/oauth/exchange"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/auth/recovery-options",
+                                "/api/auth/oauth/providers",
+                                "/api/auth/oauth/*/start",
+                                "/api/auth/oauth/*/callback",
                                 "/api/downloads",
                                 "/downloads/{filename}",
                                 "/install",
