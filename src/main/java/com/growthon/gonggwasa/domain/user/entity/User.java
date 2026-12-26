@@ -28,7 +28,7 @@ public class User {
     private String passwordHash;
 
     @Column(nullable = false, length = 50)
-    private String nickname;
+    private String name;
 
     /** 소셜 로그인에서 가져온 프로필 사진 주소. 없으면 null */
     @Column(name = "avatar_url", length = 500)
@@ -40,10 +40,10 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public User(String email, String passwordHash, String nickname, Instant now) {
+    public User(String email, String passwordHash, String name, Instant now) {
         this.email = email;
         this.passwordHash = passwordHash;
-        this.nickname = nickname;
+        this.name = name;
         this.createdAt = now;
         this.updatedAt = now;
     }
@@ -63,8 +63,8 @@ public class User {
         this.updatedAt = now;
     }
 
-    public void changeNickname(String nickname, Instant now) {
-        this.nickname = nickname;
+    public void changeName(String name, Instant now) {
+        this.name = name;
         this.updatedAt = now;
     }
 }

@@ -5,7 +5,7 @@ public record OAuthProfile(
         String providerUserId,
         String email,
         boolean emailVerified,
-        String nickname,
+        String name,
         String pictureUrl
 ) {
 }

@@ -23,7 +23,7 @@ class OAuthLoginTest extends ApiTestSupport {
         String token = exchange(codeOf(loginWith("google"))).json("$.accessToken");
         Result me = get("/api/users/me", token);
         assertEquals("google1@test.com", me.json("$.email"));
-        assertEquals("홍길동", me.json("$.nickname"));
+        assertEquals("홍길동", me.json("$.name"));
         assertEquals("https://img.test/a.png", me.json("$.avatarUrl"));
 
         String again = exchange(codeOf(loginWith("google"))).json("$.accessToken");
@@ -39,11 +39,11 @@ class OAuthLoginTest extends ApiTestSupport {
         Result me = get("/api/users/me", exchange(codeOf(loginWith("kakao"))).json("$.accessToken"));
 
         assertEquals("kakao-777@social.invalid", me.json("$.email"));
-        assertEquals("카카오유저", me.json("$.nickname"));
+        assertEquals("카카오유저", me.json("$.name"));
         assertNull(me.json("$.avatarUrl"));
         // 실제로 없는 주소는 이메일 찾기에 나오지 않는다.
         assertEquals(0, (int) post("/api/auth/find-email", null, """
-                {"nickname":"카카오유저"}""").json("$.emails.length()"));
+                {"name":"카카오유저"}""").json("$.emails.length()"));
     }
 
     @Test

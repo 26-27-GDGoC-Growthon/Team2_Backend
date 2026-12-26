@@ -16,7 +16,7 @@ class AuthApiTest extends ApiTestSupport {
 
         assertEquals(200, me.status(), me.body());
         assertEquals(account.email(), me.json("$.email"));
-        assertEquals(account.nickname(), me.json("$.nickname"));
+        assertEquals(account.name(), me.json("$.name"));
         assertEquals(204, post("/api/auth/logout", account.token(), null).status());
     }
 
@@ -25,7 +25,7 @@ class AuthApiTest extends ApiTestSupport {
         Account account = signup();
 
         Result result = post("/api/auth/signup", null, """
-                {"email":"%s","password":"%s","nickname":"other"}""".formatted(account.email(), PASSWORD));
+                {"email":"%s","password":"%s","name":"other"}""".formatted(account.email(), PASSWORD));
 
         assertEquals(409, result.status());
     }
@@ -42,10 +42,10 @@ class AuthApiTest extends ApiTestSupport {
     @Test
     void 가입할_때_고른_AI_판단_동의가_저장된다() throws Exception {
         Result both = post("/api/auth/signup", null, """
-                {"email":"consent@test.com","password":"%s","nickname":"consent",
+                {"email":"consent@test.com","password":"%s","name":"consent",
                  "programCheckConsent":true,"contentCheckConsent":true}""".formatted(PASSWORD));
         Result titleOnly = post("/api/auth/signup", null, """
-                {"email":"consent2@test.com","password":"%s","nickname":"consent2",
+                {"email":"consent2@test.com","password":"%s","name":"consent2",
                  "contentCheckConsent":true}""".formatted(PASSWORD));
 
         Result settings = get("/api/settings/notifications", both.json("$.accessToken"));

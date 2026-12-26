@@ -27,17 +27,17 @@ public record SignupRequest(
         )
         String password,
 
-        @NotBlank(message = "닉네임을 입력해 주세요.")
+        @NotBlank(message = "이름을 입력해 주세요.")
         @Size(
                 min = 2,
                 max = 50,
-                message = "닉네임은 2자 이상 50자 이하여야 합니다."
+                message = "이름은 2자 이상 50자 이하여야 합니다."
         )
         @Pattern(
-                regexp = ValidationPatterns.NICKNAME,
-                message = "닉네임은 한글, 영문, 숫자만 사용할 수 있습니다."
+                regexp = ValidationPatterns.NAME,
+                message = "이름은 한글, 영문, 숫자만 사용할 수 있습니다."
         )
-        String nickname,
+        String name,
 
         /** AI 판단 동의(선택). 보내지 않으면 동의하지 않은 것으로 본다. */
         Boolean programCheckConsent,

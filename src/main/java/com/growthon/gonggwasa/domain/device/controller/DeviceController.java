@@ -57,9 +57,9 @@ public class DeviceController {
     ) {
         var paired = deviceService.confirm(
                 http.getRemoteAddr(), request.code(), request.deviceName(), request.platform(), request.helperVersion());
-        String nickname = userRepository.findById(paired.device().getUserId()).map(User::getNickname).orElse(null);
+        String name = userRepository.findById(paired.device().getUserId()).map(User::getName).orElse(null);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ConfirmPairingResponse(paired.device().getId(), paired.token(), nickname));
+                .body(new ConfirmPairingResponse(paired.device().getId(), paired.token(), name));
     }
 
     /** (사용자) 내 기기 목록 */

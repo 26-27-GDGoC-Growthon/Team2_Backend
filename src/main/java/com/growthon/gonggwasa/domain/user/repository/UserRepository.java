@@ -11,5 +11,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
-    List<User> findTop20ByNicknameOrderByIdAsc(String nickname);
+    List<User> findTop20ByNameOrderByIdAsc(String name);
 }

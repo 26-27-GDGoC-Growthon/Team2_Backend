@@ -23,13 +23,13 @@ public class ResetMailer {
     }
 
     /** 실패해도 호출한 쪽에 알리지 않는다. 계정이 있는지 응답으로 드러나지 않게 하려는 것이다. */
-    public void sendResetLink(String to, String nickname, String link, long validMinutes) {
+    public void sendResetLink(String to, String name, String link, long validMinutes) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(from);
             message.setTo(to);
             message.setSubject("[공과사] 비밀번호 재설정 링크");
-            message.setText(nickname + "님, 안녕하세요.\n\n"
+            message.setText(name + "님, 안녕하세요.\n\n"
                     + "아래 링크에서 새 비밀번호를 정해 주세요. 링크는 " + validMinutes + "분 동안, 한 번만 쓸 수 있어요.\n\n"
                     + link + "\n\n"
                     + "비밀번호 재설정을 요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않아요.\n");

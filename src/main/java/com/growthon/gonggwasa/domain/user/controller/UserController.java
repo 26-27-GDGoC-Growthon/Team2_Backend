@@ -1,6 +1,6 @@
 package com.growthon.gonggwasa.domain.user.controller;
 
-import com.growthon.gonggwasa.domain.user.dto.UpdateNicknameRequest;
+import com.growthon.gonggwasa.domain.user.dto.UpdateNameRequest;
 import com.growthon.gonggwasa.domain.user.dto.UserResponse;
 import com.growthon.gonggwasa.domain.user.service.UserService;
 import jakarta.validation.Valid;
@@ -26,11 +26,11 @@ public class UserController {
     }
 
     @PatchMapping("/me")
-    public ResponseEntity<UserResponse> updateNickname(
+    public ResponseEntity<UserResponse> updateName(
             @AuthenticationPrincipal Long userId,
-            @Valid @RequestBody UpdateNicknameRequest request
+            @Valid @RequestBody UpdateNameRequest request
     ) {
-        return ResponseEntity.ok(userService.updateNickname(userId, request));
+        return ResponseEntity.ok(userService.updateName(userId, request));
     }
 
     @DeleteMapping("/me")

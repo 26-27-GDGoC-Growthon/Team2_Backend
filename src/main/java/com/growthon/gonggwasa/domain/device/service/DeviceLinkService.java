@@ -102,8 +102,8 @@ public class DeviceLinkService {
         }
         var paired = deviceService.register(
                 link.getUserId(), link.getDeviceName(), link.getPlatform(), link.getHelperVersion(), now);
-        String nickname = userRepository.findById(link.getUserId()).map(User::getNickname).orElse(null);
-        return new PollLinkResponse(status, paired.device().getId(), paired.token(), nickname);
+        String name = userRepository.findById(link.getUserId()).map(User::getName).orElse(null);
+        return new PollLinkResponse(status, paired.device().getId(), paired.token(), name);
     }
 
     private DeviceLinkRequest find(String requestId) {

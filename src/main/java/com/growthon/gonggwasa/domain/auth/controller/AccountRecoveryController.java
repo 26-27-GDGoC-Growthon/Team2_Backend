@@ -32,7 +32,7 @@ public class AccountRecoveryController {
             @Valid @RequestBody FindEmailRequest request,
             HttpServletRequest http
     ) {
-        return ResponseEntity.ok(new FindEmailResponse(service.findEmails(http.getRemoteAddr(), request.nickname())));
+        return ResponseEntity.ok(new FindEmailResponse(service.findEmails(http.getRemoteAddr(), request.name())));
     }
 
     @PostMapping("/forgot-password")

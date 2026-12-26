@@ -50,7 +50,7 @@ public class AuthService {
             User user = userRepository.saveAndFlush(new User(
                     email,
                     passwordEncoder.encode(request.password()),
-                    request.nickname(),
+                    request.name(),
                     Instant.now()));
             saveConsent(user, request);
             return issueTokens(user);
