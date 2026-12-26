@@ -37,6 +37,11 @@ public record SignupRequest(
                 regexp = ValidationPatterns.NICKNAME,
                 message = "닉네임은 한글, 영문, 숫자만 사용할 수 있습니다."
         )
-        String nickname
+        String nickname,
+
+        /** AI 판단 동의(선택). 보내지 않으면 동의하지 않은 것으로 본다. */
+        Boolean programCheckConsent,
+
+        Boolean contentCheckConsent
 ) {
 }
