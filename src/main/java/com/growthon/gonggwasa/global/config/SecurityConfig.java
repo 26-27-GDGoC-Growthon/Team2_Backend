@@ -67,10 +67,14 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/auth/signup",
                                 "/api/auth/login",
-                                "/api/auth/refresh"
+                                "/api/auth/refresh",
+                                "/api/auth/find-email",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password/token"
                         ).permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/auth/recovery-options",
                                 "/api/downloads",
                                 "/downloads/{filename}",
                                 "/install",
