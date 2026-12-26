@@ -55,12 +55,12 @@ public class AccountRecoveryService {
         return mailer.enabled();
     }
 
-    /** 닉네임으로 가입한 이메일을 찾아 일부를 가려서 돌려준다. */
-    public List<String> findEmails(String clientAddress, String nickname) {
+    /** 이름으로 가입한 이메일을 찾아 일부를 가려서 돌려준다. */
+    public List<String> findEmails(String clientAddress, String name) {
         String key = "find-email|" + clientAddress;
         limiter.check(key);
         limiter.recordFailure(key);
-        return userRepository.findTop20ByNicknameOrderByIdAsc(nickname.strip()).stream()
+        return userRepository.findTop20ByNameOrderByIdAsc(name.strip()).stream()
                 .filter(user -> !user.isSocialOnly())
                 .map(user -> mask(user.getEmail()))
                 .toList();
@@ -85,7 +85,7 @@ public class AccountRecoveryService {
             String link = linkBase + "/reset-password?token=" + token;
             // 응답 시간으로 계정 유무가 드러나지 않게 따로 보낸다.
             CompletableFuture.runAsync(() ->
-                    mailer.sendResetLink(user.getEmail(), user.getNickname(), link, TOKEN_TTL.toMinutes()));
+                    mailer.sendResetLink(user.getEmail(), user.getName(), link, TOKEN_TTL.toMinutes()));
         });
     }
 

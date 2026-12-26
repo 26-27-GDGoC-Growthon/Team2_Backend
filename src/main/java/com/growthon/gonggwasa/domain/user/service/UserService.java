@@ -1,6 +1,6 @@
 package com.growthon.gonggwasa.domain.user.service;
 
-import com.growthon.gonggwasa.domain.user.dto.UpdateNicknameRequest;
+import com.growthon.gonggwasa.domain.user.dto.UpdateNameRequest;
 import com.growthon.gonggwasa.domain.user.dto.UserResponse;
 import com.growthon.gonggwasa.domain.user.entity.User;
 import com.growthon.gonggwasa.domain.user.repository.UserRepository;
@@ -22,9 +22,9 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse updateNickname(Long userId, UpdateNicknameRequest request) {
+    public UserResponse updateName(Long userId, UpdateNameRequest request) {
         User user = findUser(userId);
-        user.changeNickname(request.nickname(), Instant.now());
+        user.changeName(request.name(), Instant.now());
         return UserResponse.from(user);
     }
 

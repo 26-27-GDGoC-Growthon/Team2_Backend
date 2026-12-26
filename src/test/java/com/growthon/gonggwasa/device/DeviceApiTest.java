@@ -21,7 +21,7 @@ class DeviceApiTest extends ApiTestSupport {
 
         Result device = confirmPairing(code, "MACOS");
         assertEquals(201, device.status(), device.body());
-        assertEquals(account.nickname(), device.json("$.nickname"));
+        assertEquals(account.name(), device.json("$.name"));
         // 코드는 한 번만 쓸 수 있다.
         assertEquals(400, confirmPairing(code, "MACOS").status());
 

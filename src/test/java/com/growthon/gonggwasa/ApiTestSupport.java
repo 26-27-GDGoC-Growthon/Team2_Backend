@@ -49,7 +49,7 @@ public abstract class ApiTestSupport {
         }
     }
 
-    protected record Account(String email, String nickname, String token) {
+    protected record Account(String email, String name, String token) {
     }
 
     protected Result call(HttpMethod method, String url, String token, String body) throws Exception {
@@ -95,11 +95,11 @@ public abstract class ApiTestSupport {
     protected Account signup() throws Exception {
         int n = SEQUENCE.incrementAndGet();
         String email = "user" + n + "@test.com";
-        String nickname = "tester" + n;
+        String name = "tester" + n;
         Result result = post("/api/auth/signup", null, """
-                {"email":"%s","password":"%s","nickname":"%s"}""".formatted(email, PASSWORD, nickname));
+                {"email":"%s","password":"%s","name":"%s"}""".formatted(email, PASSWORD, name));
         assertEquals(201, result.status(), result.body());
-        return new Account(email, nickname, result.json("$.accessToken"));
+        return new Account(email, name, result.json("$.accessToken"));
     }
 
     protected int startSession(String token) throws Exception {

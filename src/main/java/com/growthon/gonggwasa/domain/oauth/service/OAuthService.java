@@ -45,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class OAuthService {
     private static final Duration CODE_TTL = Duration.ofSeconds(60);
-    private static final String DEFAULT_NICKNAME = "공과사사용자";
+    private static final String DEFAULT_NAME = "공과사사용자";
     private static final int MAX_AVATAR_URL = 500;
 
     private final List<OAuthClient> clients;
@@ -157,7 +157,7 @@ public class OAuthService {
         String email = verifiedEmail != null ? verifiedEmail
                 : provider.path() + "-" + profile.providerUserId() + User.SOCIAL_EMAIL_SUFFIX;
         // 비밀번호로는 로그인할 수 없도록 아무도 모르는 값을 넣는다.
-        User user = new User(email, passwordEncoder.encode(randomToken(48)), nickname(profile.nickname()), now);
+        User user = new User(email, passwordEncoder.encode(randomToken(48)), name(profile.name()), now);
         user.changeAvatar(avatarUrl, now);
         userRepository.saveAndFlush(user);
         identityRepository.saveAndFlush(
@@ -189,11 +189,11 @@ public class OAuthService {
         return url;
     }
 
-    /** 닉네임 규칙(한글·영문·숫자 2~50자)에 맞게 다듬는다. */
-    static String nickname(String raw) {
+    /** 이름 규칙(한글·영문·숫자 2~50자)에 맞게 다듬는다. */
+    static String name(String raw) {
         String cleaned = raw == null ? "" : raw.replaceAll("[^가-힣a-zA-Z0-9]", "");
         if (cleaned.length() < 2) {
-            return DEFAULT_NICKNAME;
+            return DEFAULT_NAME;
         }
         return cleaned.substring(0, Math.min(50, cleaned.length()));
     }

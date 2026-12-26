@@ -154,18 +154,18 @@ docker compose exec backend ./gradlew bootRun
 
 | 메서드 | 경로 | 기능 | 요청 본문 필드 | Access Token | 성공 응답 |
 | --- | --- | --- | --- | --- | --- |
-| POST | `/api/auth/signup` | 회원가입 | `email`, `password`, `nickname` | 불필요 | 201 |
+| POST | `/api/auth/signup` | 회원가입 | `email`, `password`, `name` | 불필요 | 201 |
 | POST | `/api/auth/login` | 로그인 | `email`, `password` | 불필요 | 200 |
 | POST | `/api/auth/refresh` | 토큰 갱신 | `refreshToken` | 불필요 | 200 |
 | GET | `/api/users/me` | 내 정보 조회 | 없음 | 필요 | 200 |
-| PATCH | `/api/users/me` | 닉네임 수정 | `nickname` | 필요 | 200 |
+| PATCH | `/api/users/me` | 이름 수정 | `name` | 필요 | 200 |
 | DELETE | `/api/users/me` | 회원 탈퇴 | 없음 | 필요 | 204 |
 
 - 회원가입과 로그인 시 비밀번호는 15~72자이며, 공백 없이 영문, 숫자, ASCII 특수문자만 사용할 수 있습니다.
-- 닉네임은 2~50자이며, 완성형 한글, 영문, 숫자만 사용할 수 있습니다.
+- 이름은 2~50자이며, 완성형 한글, 영문, 숫자만 사용할 수 있습니다.
 
 회원가입, 로그인, 토큰 갱신 응답에는 `accessToken`, `refreshToken`, `expiresInSeconds`(Access Token 유효기간, 초 단위),
-`user`(`id`, `email`, `nickname`)가 포함됩니다. 내 정보 조회와 닉네임 수정은 사용자 정보만 반환합니다.
+`user`(`id`, `email`, `name`)가 포함됩니다. 내 정보 조회와 이름 수정은 사용자 정보만 반환합니다.
 
 ### Helper 다운로드
 

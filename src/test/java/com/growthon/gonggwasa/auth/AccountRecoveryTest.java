@@ -15,11 +15,11 @@ class AccountRecoveryTest extends ApiTestSupport {
     private static final String NEW_PASSWORD = "New-password-12345";
 
     @Test
-    void 닉네임으로_이메일을_찾으면_일부를_가려서_보여준다() throws Exception {
+    void 이름으로_이메일을_찾으면_일부를_가려서_보여준다() throws Exception {
         Account account = signup();
 
         Result result = post("/api/auth/find-email", null, """
-                {"nickname":"%s"}""".formatted(account.nickname()));
+                {"name":"%s"}""".formatted(account.name()));
 
         assertEquals(200, result.status(), result.body());
         assertEquals("us***@test.com", result.json("$.emails[0]"));

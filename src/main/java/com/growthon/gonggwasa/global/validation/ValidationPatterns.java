@@ -17,6 +17,6 @@ public final class ValidationPatterns {
     // 비밀번호: 공백을 제외한 ASCII 출력 문자
     public static final String PASSWORD = "[!-~]*";
 
-    // 닉네임: 완성형 한글, 영문 대소문자, 숫자
-    public static final String NICKNAME = "[가-힣a-zA-Z0-9]+";
+    // 이름: 완성형 한글, 영문 대소문자, 숫자
+    public static final String NAME = "[가-힣a-zA-Z0-9]+";
 }
