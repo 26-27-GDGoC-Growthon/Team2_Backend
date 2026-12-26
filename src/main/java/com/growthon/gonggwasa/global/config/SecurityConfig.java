@@ -107,12 +107,18 @@ public class SecurityConfig {
                                 "/api/study-sessions/*/complete"
                         )
                         .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)
-                        // PC Helper가 감지한 활동 기록을 보낸다. 휴대폰 기기 토큰은 쓸 수 없다.
+                        // PC Helper가 감지한 활동 기록과 알림 이력을 보낸다. 휴대폰 기기 토큰은 쓸 수 없다.
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/study-sessions/*/activities",
-                                "/api/study-sessions/*/activities/batch"
+                                "/api/study-sessions/*/activities/batch",
+                                "/api/study-sessions/*/notifications"
                         )
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.AUTHORITY)
+                        // PC Helper가 딴짓 구간을 이어서 기록한다.
+                        .requestMatchers(HttpMethod.GET, "/api/study-sessions/*/distraction-episodes")
+                        .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.AUTHORITY)
+                        .requestMatchers(HttpMethod.PUT, "/api/study-sessions/*/distraction-episodes/by-key/*")
                         .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.AUTHORITY)
                         .requestMatchers(HttpMethod.DELETE, "/api/devices/*")
                         .hasAnyAuthority(JwtAuthenticationFilter.USER_AUTHORITY, DeviceTokenFilter.PHONE_AUTHORITY)

@@ -81,6 +81,10 @@ public class ActivityLog {
     @Column(name = "confirmed_at")
     private Instant confirmedAt;
 
+    /** 이 딴짓 후보가 속한 딴짓 구간(없을 수 있다). 활동 자체의 시각·분류는 구간과 무관하다. */
+    @Column(name = "episode_id")
+    private Long episodeId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -104,6 +108,10 @@ public class ActivityLog {
         this.classificationSource = ClassificationSource.AUTO;
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public void linkEpisode(Long episodeId) {
+        this.episodeId = episodeId;
     }
 
     /** 공부 시작 시각을 다시 맞췄을 때, 새 시작 시각 앞으로 삐져나온 부분을 잘라낸다. */

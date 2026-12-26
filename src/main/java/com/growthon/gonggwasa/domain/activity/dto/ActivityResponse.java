@@ -20,7 +20,8 @@ public record ActivityResponse(
         ClassificationSource classificationSource,
         String reason,
         Instant confirmedAt,
-        Long version
+        Long version,
+        Long episodeId
 ) {
     public static ActivityResponse from(ActivityLog a) {
         return new ActivityResponse(
@@ -38,7 +39,8 @@ public record ActivityResponse(
                 a.getClassificationSource(),
                 a.getClassificationReason(),
                 a.getConfirmedAt(),
-                a.getVersion()
+                a.getVersion(),
+                a.getEpisodeId()
         );
     }
 }
