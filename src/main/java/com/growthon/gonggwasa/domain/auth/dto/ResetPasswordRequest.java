@@ -12,13 +12,13 @@ public record ResetPasswordRequest(
 
         @NotBlank(message = "새 비밀번호를 입력해 주세요.")
         @Size(
-                min = 15,
+                min = 8,
                 max = 72,
-                message = "비밀번호는 15자 이상 72자 이하여야 합니다."
+                message = "비밀번호는 8자 이상 72자 이하여야 합니다."
         )
         @Pattern(
                 regexp = ValidationPatterns.PASSWORD,
-                message = "비밀번호는 공백 없이 영문, 숫자, ASCII 특수문자만 사용할 수 있습니다."
+                message = "비밀번호는 공백 없이 영문, 숫자, 특수문자 중 2가지 이상을 조합해 주세요."
         )
         String newPassword
 ) {
