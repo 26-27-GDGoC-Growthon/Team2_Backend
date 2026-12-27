@@ -14,8 +14,12 @@ public final class ValidationPatterns {
                     + "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?[.])+"
                     + "[A-Za-z]{2,63}$";
 
-    // 비밀번호: 공백을 제외한 ASCII 출력 문자
-    public static final String PASSWORD = "[!-~]*";
+    // 비밀번호: 영문, 숫자, 특수문자 중 2종류 이상 조합
+    public static final String PASSWORD =
+            "^(?![a-zA-Z]+$)"
+                    + "(?![0-9]+$)"
+                    + "(?![^a-zA-Z0-9]+$)"
+                    + "[!-~]+$";
 
     // 이름: 완성형 한글, 영문 대소문자, 숫자
     public static final String NAME = "[가-힣a-zA-Z0-9]+";
